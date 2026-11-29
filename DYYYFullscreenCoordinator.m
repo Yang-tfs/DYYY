@@ -81,20 +81,18 @@
 + (BOOL)usesFullscreenLayoutForController:(UIViewController *)controller {
     Class remoteClass = NSClassFromString(@"AFDPlayRemoteFeedTableViewController");
     Class liveClass = NSClassFromString(@"AWELiveNewPreStreamViewController");
-    Class specialCardClass = NSClassFromString(@"AWESpecialCardTemplateLynxViewController");
     BOOL pureMode = NO;
     BOOL livePreStream = NO;
-    BOOL specialCard = NO;
     for (UIViewController *parent = controller; parent; parent = parent.parentViewController) {
         if (remoteClass && [parent isKindOfClass:remoteClass]) return NO;
         if ([parent respondsToSelector:@selector(getPureModeContainerFrame)]) pureMode = YES;
         // 推荐流直播：参与全屏底栏透明化，直播底部信息才不会被不透明底栏遮挡。
         if (liveClass && [parent isKindOfClass:liveClass]) livePreStream = YES;
-        // Lynx 特殊卡片（团购等）：卡片本身铺满 926，但底栏不透明会盖住下半部分，
-        // 同样需要参与透明化才能"铺满"。
-        if (specialCardClass && [parent isKindOfClass:specialCardClass]) specialCard = YES;
+        // 注：Lynx 特殊卡片（团购等）刻意不参与透明化——
+        // 其底部按钮与浅色面板叠加透明底栏后观感差，改为保持"全屏未开启"的样式
+        // （底栏不透明 + 卡片内容按 屏高-底栏 布局，见 DYYY.xm 中该 VC 的 hook）。
     }
-    if (livePreStream || specialCard) return YES;
+    if (livePreStream) return YES;
     if (pureMode || [self usesRecommendedLayoutForController:controller] || [self usesDetailLayoutForController:controller]) return YES;
     UIView *view = controller.viewIfLoaded;
     if (!view.window) return NO;

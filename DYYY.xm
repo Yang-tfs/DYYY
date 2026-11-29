@@ -12265,11 +12265,27 @@ static Class TagViewClass = nil;
 %end
 
 %hook AWESpecialCardTemplateLynxViewController
-// 推荐流 Lynx 特殊卡片（团购等）：卡片内部面板铺满 926，但底栏若不透明会盖住下半部分。
-// 登记进全屏播放集合，让底栏在"启用首页全屏"时透明化，卡片即可铺满。
+// 推荐流 Lynx 特殊卡片（团购等）：保持"全屏未开启"的样式。
+// 该卡片在开启全屏时会被撑到 926，但底栏不透明，底部按钮（立即购买/不感兴趣）
+// 会被盖住；若把底栏透明化，白色底栏文字又压在浅色卡片上，观感更差。
+// 因此这里主动把卡片内容高度压回 屏高-底栏(843)，与未开启全屏时完全一致；
+// 剩余 83pt 由不透明底栏覆盖，不露出任何内容。
 - (void)viewDidLayoutSubviews {
     %orig;
-    [DYYYFullscreenCoordinator registerPlaybackController:self];
+    if (![NSThread isMainThread]) return;
+    UIView *view = self.viewIfLoaded;
+    if (!view.window) return;
+    CGFloat baseHeight = view.superview ? view.superview.bounds.size.height : 0;
+    if (baseHeight <= 0) return;
+    CGFloat targetHeight = baseHeight;
+    if (DYYYGetBool(@"DYYYEnableFullScreen") && gCurrentTabBarHeight > 0) {
+        targetHeight = MAX(0, baseHeight - gCurrentTabBarHeight);
+    }
+    if (fabs(view.frame.size.height - targetHeight) > 0.5) {
+        CGRect frame = view.frame;
+        frame.size.height = targetHeight;
+        view.frame = frame;
+    }
 }
 %end
 
