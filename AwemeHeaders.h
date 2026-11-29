@@ -2215,6 +2215,10 @@ typedef NS_ENUM(NSUInteger, DYEdgeMode) {
 @interface AWEUserProfileUGCContributionGuideCollectionViewCell : UICollectionViewCell
 @end
 
+// 推荐流 Lynx 特殊卡片（团购/生活服务等）的宿主控制器
+@interface AWESpecialCardTemplateLynxViewController : UIViewController
+@end
+
 #pragma mark - v3.0 同步：41.x 后台播放写入口
 @interface AWEFeedBackgroundPlayManager : NSObject
 - (void)updateNowPlayingInfoPlayback;

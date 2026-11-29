@@ -12260,7 +12260,16 @@ static Class TagViewClass = nil;
 // 41.2.0 推荐流直播：登记进全屏协调器，触发底栏透明化。
 - (void)viewDidLayoutSubviews {
     %orig;
-    [DYYYFullscreenCoordinator registerLivePreStreamController:self];
+    [DYYYFullscreenCoordinator registerPlaybackController:self];
+}
+%end
+
+%hook AWESpecialCardTemplateLynxViewController
+// 推荐流 Lynx 特殊卡片（团购等）：卡片内部面板铺满 926，但底栏若不透明会盖住下半部分。
+// 登记进全屏播放集合，让底栏在"启用首页全屏"时透明化，卡片即可铺满。
+- (void)viewDidLayoutSubviews {
+    %orig;
+    [DYYYFullscreenCoordinator registerPlaybackController:self];
 }
 %end
 

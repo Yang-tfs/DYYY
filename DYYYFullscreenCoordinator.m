@@ -80,15 +80,21 @@
 }
 + (BOOL)usesFullscreenLayoutForController:(UIViewController *)controller {
     Class remoteClass = NSClassFromString(@"AFDPlayRemoteFeedTableViewController");
+    Class liveClass = NSClassFromString(@"AWELiveNewPreStreamViewController");
+    Class specialCardClass = NSClassFromString(@"AWESpecialCardTemplateLynxViewController");
     BOOL pureMode = NO;
     BOOL livePreStream = NO;
+    BOOL specialCard = NO;
     for (UIViewController *parent = controller; parent; parent = parent.parentViewController) {
         if (remoteClass && [parent isKindOfClass:remoteClass]) return NO;
         if ([parent respondsToSelector:@selector(getPureModeContainerFrame)]) pureMode = YES;
         // 推荐流直播：参与全屏底栏透明化，直播底部信息才不会被不透明底栏遮挡。
-        if ([parent isKindOfClass:NSClassFromString(@"AWELiveNewPreStreamViewController")]) livePreStream = YES;
+        if (liveClass && [parent isKindOfClass:liveClass]) livePreStream = YES;
+        // Lynx 特殊卡片（团购等）：卡片本身铺满 926，但底栏不透明会盖住下半部分，
+        // 同样需要参与透明化才能"铺满"。
+        if (specialCardClass && [parent isKindOfClass:specialCardClass]) specialCard = YES;
     }
-    if (livePreStream) return YES;
+    if (livePreStream || specialCard) return YES;
     if (pureMode || [self usesRecommendedLayoutForController:controller] || [self usesDetailLayoutForController:controller]) return YES;
     UIView *view = controller.viewIfLoaded;
     if (!view.window) return NO;
@@ -360,7 +366,7 @@
     BOOL enabled = DYYYGetBool(@"DYYYHideBottomBg") || (DYYYGetBool(@"DYYYEnableFullScreen") && playback);
     [self layoutBottomBar:bar controller:nil enabled:enabled];
 }
-+ (void)registerLivePreStreamController:(UIViewController *)controller {
++ (void)registerPlaybackController:(UIViewController *)controller {
     if (![NSThread isMainThread] || !controller) return;
     if (!controller.viewIfLoaded.window) return;
     [[self interactions] addObject:controller];
