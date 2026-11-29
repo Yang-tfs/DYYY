@@ -12264,30 +12264,11 @@ static Class TagViewClass = nil;
 }
 %end
 
-%hook AWESpecialCardTemplateLynxViewController
-// 推荐流 Lynx 特殊卡片（团购等）：保持"全屏未开启"的样式。
-// 该卡片在开启全屏时会被撑到 926，但底栏不透明，底部按钮（立即购买/不感兴趣）
-// 会被盖住；若把底栏透明化，白色底栏文字又压在浅色卡片上，观感更差。
-// 因此这里主动把卡片内容高度压回 屏高-底栏(843)，与未开启全屏时完全一致；
-// 剩余 83pt 由不透明底栏覆盖，不露出任何内容。
-- (void)viewDidLayoutSubviews {
-    %orig;
-    if (![NSThread isMainThread]) return;
-    UIView *view = self.viewIfLoaded;
-    if (!view.window) return;
-    CGFloat baseHeight = view.superview ? view.superview.bounds.size.height : 0;
-    if (baseHeight <= 0) return;
-    CGFloat targetHeight = baseHeight;
-    if (DYYYGetBool(@"DYYYEnableFullScreen") && gCurrentTabBarHeight > 0) {
-        targetHeight = MAX(0, baseHeight - gCurrentTabBarHeight);
-    }
-    if (fabs(view.frame.size.height - targetHeight) > 0.5) {
-        CGRect frame = view.frame;
-        frame.size.height = targetHeight;
-        view.frame = frame;
-    }
-}
-%end
+// 推荐流 Lynx 特殊卡片（团购等）：不对其做任何 hook。
+// 教训：在该 VC 的 viewDidLayoutSubviews 里改 view 高度会触发 Lynx 重新布局，
+// 再次回调 viewDidLayoutSubviews，形成无限循环 → 遇到卡片直接卡死。
+// 现状：不参与全屏底栏透明化（见 DYYYFullscreenCoordinator），
+// 卡片按 926 布局、底部 83pt 由不透明底栏覆盖，行为稳定。
 
 %hook IESLiveStackView
 
