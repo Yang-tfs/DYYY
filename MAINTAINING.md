@@ -179,7 +179,10 @@ powershell -ExecutionPolicy Bypass -File scripts/fetch-artifact.ps1 -RunId 45171
   - 新增该控制器的 `viewDidLayoutSubviews` hook 进行登记；
   - `AwemeHeaders.h` 补充类声明。
 - **CI**：[run #46270630789](https://github.com/Yang-tfs/DYYY/actions/runs/46270630789)；dylib `DYYY_3.0.2_run46270630789.dylib`（SHA-256 `8C1D046BF8FBBBB660E4D39A98F2B48556E144BD02E90B23630E50B1D583780A`）。
-- **⚠️ 已推翻（`418ac11`）**：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。结论：Lynx 特殊卡片不应参与全屏透明化。
+- **⚠️ 已推翻（`418ac11`）**：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。
+- **❌ 卡死事故（`e19fab9`，务必记住）**：在 `AWESpecialCardTemplateLynxViewController` 的 `viewDidLayoutSubviews` 里修改 `view.frame.size.height` 会让 Lynx 重新布局并再次回调该方法，形成**无限循环 → 遇到团购卡片直接卡死**。现已完全移除该 hook。
+- **最终结论**：Lynx 特殊卡片（团购等）**既不参与全屏透明化、也不要改它的视图尺寸**；保持原生行为（卡片 926 布局、底部 83pt 由不透明底栏覆盖）。
+- **通用教训（第二次踩同类坑）**：任何 `viewDidLayoutSubviews` / `layoutSubviews` 内改**自身或宿主** frame 的行为都要极谨慎，必须带幂等保护并优先怀疑循环；Lynx 容器尤其敏感。：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。结论：Lynx 特殊卡片不应参与全屏透明化。
 
 ## 5. 下一步操作清单（用户侧）
 
