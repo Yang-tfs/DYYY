@@ -179,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File scripts/fetch-artifact.ps1 -RunId 45171
   - 新增该控制器的 `viewDidLayoutSubviews` hook 进行登记；
   - `AwemeHeaders.h` 补充类声明。
 - **CI**：[run #46270630789](https://github.com/Yang-tfs/DYYY/actions/runs/46270630789)；dylib `DYYY_3.0.2_run46270630789.dylib`（SHA-256 `8C1D046BF8FBBBB660E4D39A98F2B48556E144BD02E90B23630E50B1D583780A`）。
-- **注意**：底栏透明后，白色底栏文字可能落在卡片浅色区域上，对比度需真机确认。
+- **⚠️ 已推翻（`418ac11`）**：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。结论：Lynx 特殊卡片不应参与全屏透明化。
 
 ## 5. 下一步操作清单（用户侧）
 
