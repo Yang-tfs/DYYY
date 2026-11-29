@@ -168,6 +168,19 @@ powershell -ExecutionPolicy Bypass -File scripts/fetch-artifact.ps1 -RunId 45171
   及 `sectionSize`（`{CGSize=dd}`）与 `isShowingContributionGuideBanner`（BOOL 属性）。
 - **CI**：[run #46019583460](https://github.com/Yang-tfs/DYYY/actions/runs/46019583460)；dylib `DYYY_3.0.2_run46019583460.dylib`（SHA-256 `697CF081F635FEA2A87282CD38EF731EE984C23B083929BC4975F7649E63D7EC`）。
 
+### 团购等 Lynx 特殊卡片全屏被底栏截断（`ad3e1aa`）
+
+- **现象**：开启「启用首页全屏」后，推荐流里的团购卡片（截图中「朴大叔拌饭」）下半部分被底栏遮住，看起来没铺满。
+- **定位**：日志显示卡片 `AWESpecialCardTemplatePureCell` 及其内部面板 `UIVisualEffectView {0,490,428,436}` 已铺到 **926**（屏幕底），但底栏 `AWENormalModeTabBar {0,843,428,83}` 背景为不透明 `bg=(0.09,0.09,0.09,1.00)`。
+- **根因**：全屏底栏透明化（`layoutRootTabBar` 的 `playback` 判定）只认普通视频/直播控制器；Lynx 卡片的宿主 `AWESpecialCardTemplateLynxViewController` 未登记，`playback=NO`，底栏保持不透明。
+- **修复**：
+  - `registerLivePreStreamController:` 更名为通用 `registerPlaybackController:`；
+  - `usesFullscreenLayoutForController:` 增加识别 `AWESpecialCardTemplateLynxViewController`；
+  - 新增该控制器的 `viewDidLayoutSubviews` hook 进行登记；
+  - `AwemeHeaders.h` 补充类声明。
+- **CI**：[run #46270630789](https://github.com/Yang-tfs/DYYY/actions/runs/46270630789)；dylib `DYYY_3.0.2_run46270630789.dylib`（SHA-256 `8C1D046BF8FBBBB660E4D39A98F2B48556E144BD02E90B23630E50B1D583780A`）。
+- **注意**：底栏透明后，白色底栏文字可能落在卡片浅色区域上，对比度需真机确认。
+
 ## 5. 下一步操作清单（用户侧）
 
 1. **触发云端构建**（二选一）：
