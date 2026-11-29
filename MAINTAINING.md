@@ -181,7 +181,8 @@ powershell -ExecutionPolicy Bypass -File scripts/fetch-artifact.ps1 -RunId 45171
 - **CI**：[run #46270630789](https://github.com/Yang-tfs/DYYY/actions/runs/46270630789)；dylib `DYYY_3.0.2_run46270630789.dylib`（SHA-256 `8C1D046BF8FBBBB660E4D39A98F2B48556E144BD02E90B23630E50B1D583780A`）。
 - **⚠️ 已推翻（`418ac11`）**：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。
 - **❌ 卡死事故（`e19fab9`，务必记住）**：在 `AWESpecialCardTemplateLynxViewController` 的 `viewDidLayoutSubviews` 里修改 `view.frame.size.height` 会让 Lynx 重新布局并再次回调该方法，形成**无限循环 → 遇到团购卡片直接卡死**。现已完全移除该 hook。
-- **最终结论**：Lynx 特殊卡片（团购等）**既不参与全屏透明化、也不要改它的视图尺寸**；保持原生行为（卡片 926 布局、底部 83pt 由不透明底栏覆盖）。
+- **最终方案（`02d439b`）**：不碰 Lynx 卡片自身视图，改为**收缩信息流表格高度**——用弱引用 `dyyySpecialCardVC` 记录当前特殊卡片控制器，`AWEFeedTableView layoutSubviews` 中若该卡片视图与表格可视区相交，则表格高度取 `屏高-底栏(843)`，否则 926。卡片随 cell 高度按 843 排版，内容完整落在不透明底栏上方，且不触发 Lynx 重排循环。
+- **最终结论**：Lynx 特殊卡片（团购等）**不参与全屏透明化**；要调整其占位只能改信息流表格高度，绝不能改卡片自身视图尺寸。
 - **通用教训（第二次踩同类坑）**：任何 `viewDidLayoutSubviews` / `layoutSubviews` 内改**自身或宿主** frame 的行为都要极谨慎，必须带幂等保护并优先怀疑循环；Lynx 容器尤其敏感。：真机确认透明化后白色底栏文字压在浅色卡片上、且底部「立即购买/不感兴趣」按钮与底栏文字重叠，观感差。现改为**保持"全屏未开启"样式**：撤销该卡片透明化识别；全屏开启时把 `AWESpecialCardTemplateLynxViewController` 的 view 高度压回 `屏高-底栏(843)`，剩余 83pt 由不透明底栏覆盖。结论：Lynx 特殊卡片不应参与全屏透明化。
 
 ## 5. 下一步操作清单（用户侧）
