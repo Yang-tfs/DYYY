@@ -11809,32 +11809,14 @@ static Class tabBarButtonClass = nil;
 
 %end
 
-// 当前可见的 Lynx 特殊卡片（团购等）控制器弱引用。
-// 仅记录引用，不修改其视图尺寸——改 Lynx 容器高度会触发重排循环导致卡死。
-static __weak UIViewController *dyyySpecialCardVC = nil;
-
 %hook AWEFeedTableView
 - (void)layoutSubviews {
     %orig;
 
     if (DYYYGetBool(@"DYYYEnableFullScreen")) {
-        CGFloat targetHeight = self.superview.frame.size.height;
-        // 团购等 Lynx 特殊卡片：内容需要按「屏高-底栏」排版才能完整落在不透明底栏上方。
-        // 这里收缩的是表格高度（既有逻辑本来就改表格 frame），而不是改卡片自身视图，
-        // 因此不会触发 Lynx 重排循环。
-        UIViewController *specialVC = dyyySpecialCardVC;
-        UIView *specialView = specialVC.viewIfLoaded;
-        if (specialView && specialView.window && gCurrentTabBarHeight > 0) {
-            CGRect rectInTable = [specialView convertRect:specialView.bounds toView:self];
-            if (CGRectIntersectsRect(rectInTable, self.bounds)) {
-                targetHeight -= gCurrentTabBarHeight;
-            }
-        }
-        if (fabs(self.frame.size.height - targetHeight) > 0.5) {
-            CGRect frame = self.frame;
-            frame.size.height = targetHeight;
-            self.frame = frame;
-        }
+        CGRect frame = self.frame;
+        frame.size.height = self.superview.frame.size.height;
+        self.frame = frame;
     } else if (gCurrentTabBarHeight > 0) {
         UIWindow *keyWindow = [DYYYUtils getActiveWindow];
         if (keyWindow && keyWindow.safeAreaInsets.bottom == 0) {
@@ -12283,11 +12265,11 @@ static Class TagViewClass = nil;
 %end
 
 %hook AWESpecialCardTemplateLynxViewController
-// 推荐流 Lynx 特殊卡片（团购等）：只记录"当前有此卡片"，供 AWEFeedTableView 判断是否收缩表格高度。
-// 严禁在此修改 view.frame / bounds —— 会触发 Lynx 重排并再次回调本方法，形成死循环（已踩坑）。
+// 推荐流 Lynx 特殊卡片（团购等）：卡片内部面板铺满 926，但底栏若不透明会盖住下半部分。
+// 登记进全屏播放集合，让底栏在"启用首页全屏"时透明化，卡片即可铺满。
 - (void)viewDidLayoutSubviews {
     %orig;
-    dyyySpecialCardVC = self;
+    [DYYYFullscreenCoordinator registerPlaybackController:self];
 }
 %end
 
