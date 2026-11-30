@@ -1,6 +1,14 @@
 # DYYY AI Agent 提示文档
 
-本项目是基于 Theos/Logos 的抖音 UI 调整 Tweak。当前仓库 README 标注仅在 **抖音 36.5.0** 版本测试；回答需求时请以仓库现状为准，不要沿用旧版本描述。
+本项目是基于 Theos/Logos 的抖音 UI 调整 Tweak。
+
+**当前维护状态（重要）**：
+- 本仓库是 `Yang-tfs/DYYY`（fork），基于已停更的 `Wtrwx/DYYY` 主线，并**移植了 `huami1314/DYYY`（DYYY3 v3.0.2）针对抖音 41.2.0 的适配**。
+- 当前目标版本：**抖音 41.2.0（412021）**；`control`/`DYYYConstants.h` 版本号为 **3.0.2**。
+- 仍在维护的工作分支：`sync-v3.0`；`main` 保持同步前的基线。
+- 接手过程、移植清单、踩坑记录见 **`MAINTAINING.md`**，改代码前应先读。
+
+回答需求时请以仓库现状为准，不要沿用旧版本描述（如"仅支持 36.5.0"）。
 
 ## 工程关键点
 - **Hook 入口**：`DYYY.xm` 负责 Feed、浮窗、全局透明度与 Tab Bar 高度等通用 Hook；`DYYYSettings.xm` 负责抖音设置页相关 Hook（`AWESettingBaseViewController`、`AWELeftSideBarWeatherLabel` 等）并构造 DYYY 自定义设置。
@@ -9,7 +17,11 @@
 - **新增界面与显示**：`DYYYFeatureUI` / `DYYYFeatureHooks.xm` 处理应用下载引流和直播伴侣提示；`DYYYHideMessageAndMinePageHooks` 处理消息与我的页隐藏；`DYYYExactInteractionCountHooks` 显示完整互动数；`DYYYRuntimeHookInstaller` 校验运行时 Hook 签名。
 - **评论暂停**：`DYYYCommentPlaybackCoordinator.(h/m)` / `DYYYCommentPlaybackHooks.xm` 使用原生评论暂停与恢复状态。
 - **评论材质**：`DYYYCommentBlurCoordinator.(h/m)` 跟随实际评论面板管理毛玻璃与开关恢复。
-- **全屏布局**：`DYYYFullscreenCoordinator.(h/m)` 协调媒体容器与评论遮挡；`DYYYFullscreenGeometry.(h/m)` 提供可独立验证的纯几何计算。
+- **全屏布局**：`DYYYFullscreenCoordinator.(h/m)` 协调媒体容器、底栏透明化与评论遮挡；`DYYYFullscreenGeometry.(h/m)` 提供可独立验证的纯几何计算。
+  - 「启用首页全屏」的本质：把 `AWEFeedTableView` 高度从 `屏高-底栏` 撑到屏高，并让底栏背景透明（`layoutBottomBar`），使视频铺满。
+  - 底栏是否透明由 `layoutRootTabBar` 的 `playback` 判定：需要在 `[self interactions]` 中存在一个 `usesFullscreenLayoutForController == YES` 且可见的控制器。
+  - 新增"需要参与全屏"的宿主控制器时，调用 `+[DYYYFullscreenCoordinator registerPlaybackController:]` 登记（参考 `AWELiveNewPreStreamViewController`）。
+- **41.x 新增宿主/卡片 hook（41.2.0 适配）**：`AWELiveNewPreStreamViewController`（推荐流直播，底部信息层 `IESLiveStackView` 根容器整体上移）、`AWESpecialCardTemplateLynxViewController`（Lynx 特殊卡片，如团购）、`AWEUserProfileUGCHeaderContributionGuideBannerSectionViewModel`（我的页「真实生活分享计划」横幅）。
 - **UI 组件**：所有自定义视图/弹窗（如 `DYYYBottomAlertView`、`DYYYFloatSpeedButton`、`DYYYAboutDialogView` 等）都有 `.h/.m` 配对文件，并在设置控制器中组合使用。
 - **模型/数据**：`CityManager` 负责本地城市映射与 GeoNames 查询；GeoNames 结果缓存逻辑在 `DYYYUtils`；`DYYYConstants.h`、`DYYYSettingsHelper` 中定义的 Key 控制远程 ABTest、依赖关系与通知。
 - **AwemeHeaders**：项目依赖的抖音私有类、Category 声明、宏定义都集中在 `AwemeHeaders.h` 中，供整个 tweak 引入。
@@ -40,6 +52,13 @@
   - `DYYYCustomInputView.(h/m)`：文本输入。
 - **ABTest / 远程配置**
   - `DYYYABTestHook.(h/xm)`：抖音 ABTest 注入。
+- **全屏 / 布局 / 底栏**
+  - `DYYYFullscreenCoordinator.(h/m)`：全屏布局、底栏透明化（`registerPlaybackController:`）、播放器/图片框、评论避让。
+  - `DYYYFullscreenGeometry.(h/m)`：纯几何计算（可单测）。
+  - `DYYY.xm` 中相关 hook：`AWEFeedTableView`（全屏时表格高度）、`IESLiveStackView`（直播信息层）、`AWELiveNewPreStreamViewController`、`AWESpecialCardTemplateLynxViewController`。
+- **维护工具（非 tweak 运行时）**
+  - `scripts/fetch-artifact.ps1`：从 GitHub Actions 下载构建产物 dylib 到 `artifacts/dylib/`。
+  - `MAINTAINING.md`：接手/移植/踩坑/验证记录（**改代码前必读**）。
 
 (按上述分组定位 `.h/.m/.xm` 文件，可快速找到对应 UI 或业务类。若新增类，请将文件放入同类路径并在这里补充。)
 
@@ -110,6 +129,38 @@
 - 所有新增抖音类声明已写入 `AwemeHeaders.h`。
 - 是否在对应类/文件中添加函数，并补充必要头文件 import。
 
+## 布局类 Hook 红线（血泪教训，务必遵守）
+
+以下几条都是在抖音 41.2.0 上真实踩过并导致"卡死 / 错位 / 白屏"的：
+
+1. **禁止用窗口坐标算位移。**
+   `convertRect:toView:window` + `view.frame` 在滚动容器里不可靠：信息流 cell 的 `contentOffset` 可达数万，且 `frame` 会被自身 transform 污染，逐次累加会把视图算到屏幕外（实测出现过 `y=-18426`）。
+   需要位移时用**固定值/原生相对位置**，不要依赖窗口坐标。
+
+2. **禁止在 `layoutSubviews` / `viewDidLayoutSubviews` 里遍历 `visibleCells`。**
+   在表格自身布局过程中读取可见 cell 会强制触发布局，形成**布局重入 → 刷视频卡死**。
+
+3. **禁止修改 Lynx 容器（`AWESpecialCardTemplateLynxViewController` 等）的 view 尺寸。**
+   改高度会触发 Lynx 重新布局并再次回调 `viewDidLayoutSubviews`，形成**无限循环 → 一遇卡片就卡死**。
+   若确需调整占位，只能改**信息流表格高度**（并且要带幂等判断）。
+
+4. **底栏透明化只认已登记的播放控制器。**
+   新宿主控制器必须调用 `registerPlaybackController:`，否则底栏保持不透明、内容会被盖住。
+   反之，若某类卡片叠加透明底栏后观感差（白字压浅色），**不要**登记它。
+
+5. **任何"改自身/宿主 frame"的 Hook 都要幂等。**
+   用 `fabs(当前值 - 目标值) > 0.5` 之类的守卫，避免每次布局都赋值触发下一轮布局。
+
+6. **调试优先看证据，不猜。**
+   需要用户提供：截图（先看现象）+ 摇一摇导出的视图树（`设置 → 隐藏设置`… 实际开关为 `DYYYShakeExportViewTree`，导出到剪贴板）。
+   视图树的 `frame` 是**相对父视图**的，要逐级累加，且受 transform 影响；不要直接当成屏幕坐标。
+
+## 设置项新增约定
+
+- 设置项统一在 `DYYYSettings.xm` 的对应分类数组里追加字典（`identifier/title/subTitle/detail/cellType/imageName`），identifier 即 `NSUserDefaults` key。
+- 分类归属要选对：`messageAndMineSettings` 属于 **隐藏设置 → 消息页与我的页**；`miscellaneousSettings` 属于 **杂项设置**（主页）；以此类推。新增后请在 `MAINTAINING.md` 记录**完整点击路径**。
+- 开关默认关闭：除非在 `%ctor` 的 `registerDefaults` 中显式设为 `@YES`，`DYYYGetBool` 未写入时返回 NO。
+
 ## 常见工作流示例
 1. **新增抖音 UI Hook**
    - 在 `AwemeHeaders.h` 声明目标类/属性。
@@ -123,7 +174,16 @@
    - 在 `DYYYManager` 内添加对应实例/类方法，并封装异步流程。
    - 通过现有回调（下载完成、进度回调等）向 UI 传递状态。
 
-## 构建与测试（make）
+## 构建与测试
+
+### 当前实际流程（维护者本机为 Windows，无 Theos）
+1. 改完代码后 **push 到 `sync-v3.0`**（该分支已加入 `.github/workflows/build.yml` 的 push 触发列表）。
+2. 也可用 GitHub API 触发 `workflow_dispatch`（workflow id 见 `MAINTAINING.md` 的记录）。
+3. 等 Actions 出结果：**macOS runner 经常排队超时被 `cancelled`，这不是编译错误**，直接重新触发即可。
+4. 构建成功后运行 `scripts/fetch-artifact.ps1` 把 dylib 下载到 `artifacts/dylib/`（该目录已 gitignore），文件名 `DYYY_<版本>_run<run-id>.dylib`，并向用户报告 SHA-256。
+5. 历史产物可用 `-RunId <id>` 重新下载（用于回滚到某一版行为）。
+
+### 传统 make 流程（有 macOS + Theos 时）
 - 本地验证优先执行 `make clean package`（或至少 `make package`），确认 tweak 能编译并生成 `.deb`。
 - 需要安装到设备验证时，执行 `make package INSTALL=1`（依赖 `THEOS_DEVICE_IP` 配置），编译完成后会通过 `after-package` 自动推送并 `dpkg -i`。
 - 切换不同包方案（roothide/rootless）时，通过 `make package SCHEME=rootless` 之类的命令指定 `SCHEME`，保持与目标设备一致。
@@ -136,5 +196,10 @@
 - 逻辑是否保持线程安全（UI→主线程，IO→后台）。
 - 是否引用了现有工具（`DYYYUtils`、`DYYYSettingsHelper`、`DYYYToast`），避免重复造轮子。
 - 是否描述了用户可见的行为及开关，确保可通过设置界面操作。
+- **是否触碰了"布局类 Hook 红线"**（窗口坐标算位移 / 遍历 visibleCells / 改 Lynx 容器尺寸）——任何一条命中都要重新设计。
+- 新增/修改的 Hook 是否会周期性重复执行？frame 赋值是否有幂等守卫？
+- 新增设置项是否放对了分类？是否已把**完整点击路径**写进 `MAINTAINING.md`？
+- 改完是否 push 到 `sync-v3.0`、CI 是否成功、dylib 是否已下载留存并向用户报告路径与 SHA-256？
+- 若本次改动推翻了旧方案，是否已在 `MAINTAINING.md` 记录"为什么推翻、踩了什么坑"？
 
 遵循以上约定可以保证 tweak 的 Hook 安全性和可维护性，也方便 AI Agent 在回答问题或生成补丁时保持统一风格。
